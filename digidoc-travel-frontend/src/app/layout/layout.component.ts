@@ -100,11 +100,17 @@ import { ToastComponent } from '../shared/components/toast.component';
           <button (click)="auth.logout()" class="user-block__logout" [title]="collapsed() ? 'Cerrar sesión' : ''"><i class="fa-solid fa-right-from-bracket"></i> <span class="user-label">Cerrar sesión</span></button>
         </div>
 
-        <div class="sidebar__spacer"></div>
-      </nav>
-      <main class="main">
-        <router-outlet></router-outlet>
-      </main>
+         <div class="sidebar__spacer"></div>
+       </nav>
+       @if (!collapsed()) {
+         <button class="mobile-scrim" (click)="collapsed.set(true)" aria-label="Cerrar menú"></button>
+       }
+       <button class="mobile-menu-btn" (click)="collapsed.set(!collapsed())" [attr.aria-label]="collapsed() ? 'Abrir menú' : 'Cerrar menú'">
+         <i class="fa-solid" [class.fa-bars]="collapsed()" [class.fa-xmark]="!collapsed()"></i>
+       </button>
+       <main class="main">
+         <router-outlet></router-outlet>
+       </main>
     </div>
   `,
   styles: [`
@@ -338,12 +344,42 @@ import { ToastComponent } from '../shared/components/toast.component';
     .sidebar--collapsed .user-block__email{justify-content:center}
     .sidebar--collapsed .user-block__logout{padding:8px;width:36px;height:36px;justify-content:center}
     .sidebar--collapsed .user-block__logout .user-label{display:none}
-    @media (max-width: 768px){
-      .sidebar{position:fixed;left:0;top:0;z-index:40;transform:translateX(0)}
-      .sidebar--collapsed{transform:translateX(-100%);width:260px;min-width:260px}
-      .main{padding:12px}
-    }
-  `]
+     @media (max-width: 768px){
+       .sidebar{position:fixed;left:0;top:0;z-index:40;transform:translateX(0)}
+       .sidebar--collapsed{transform:translateX(-100%);width:260px;min-width:260px}
+       .main{padding:12px}
+     }
+
+     /* DigiDoc adopts Ebrisk's calm navy workspace and gold active state. */
+     .layout{background:#f5f7fa}
+     .sidebar{background:#143b5e;border-right-color:rgba(255,255,255,.12);scrollbar-color:rgba(255,255,255,.25) transparent}
+     .sidebar::-webkit-scrollbar-thumb{background:rgba(255,255,255,.25)}
+     .sidebar__brand{font-family:'IBM Plex Sans',var(--font-sans),sans-serif;letter-spacing:-.03em}
+     .sidebar__brand i{color:#ecc236}
+     .collapse-btn{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.18);color:#fff}
+     .collapse-btn:hover{background:rgba(255,255,255,.18);color:#fff}
+     .nav-link{color:rgba(255,255,255,.78);border-left:3px solid transparent}
+     .nav-link:hover{background:rgba(255,255,255,.08);color:#fff}
+     .nav-link.active{background:rgba(255,255,255,.12);color:#fff;border-left-color:#ecc236}
+     .nav-link--sub{color:rgba(255,255,255,.64)}
+     .nav-link--sub:hover{background:rgba(255,255,255,.08);color:#fff}
+     .accordion__header{color:rgba(255,255,255,.56)}
+     .accordion__header:hover,.accordion__header--open{color:#fff;background:rgba(255,255,255,.04)}
+     .user-block{border-top-color:rgba(255,255,255,.14)}
+     .user-block__role{color:rgba(255,255,255,.56)}
+     .user-block__email{color:rgba(255,255,255,.82)}
+     .user-block__email i{color:rgba(255,255,255,.56)}
+     .user-block__logout{background:#29845a}
+     .user-block__logout:hover{background:#216e4e}
+     .main{background:#f5f7fa}
+     .mobile-menu-btn,.mobile-scrim{display:none}
+     @media (max-width:768px){
+       .mobile-scrim{display:block;position:fixed;inset:0;z-index:35;border:0;background:rgba(3,6,22,.34)}
+       .mobile-menu-btn{display:flex;position:fixed;top:14px;right:14px;z-index:80;width:42px;height:42px;align-items:center;justify-content:center;border:1px solid rgba(20,59,94,.16);border-radius:10px;background:#fff;color:#143b5e;box-shadow:0 6px 18px rgba(20,59,94,.14);cursor:pointer}
+       .mobile-menu-btn:hover{background:#e4f1fa}
+       .main{padding-top:68px}
+     }
+   `]
 })
 export class LayoutComponent {
   constructor(public auth: AuthService) {}
@@ -351,7 +387,7 @@ export class LayoutComponent {
   canAccessReports = computed(() => this.auth.hasRole('admin') || this.auth.hasRole('supervisor'));
 
   openSections = signal<Set<string>>(new Set(['academico','operativo','sistema']));
-  collapsed = signal(false);
+   collapsed = signal(true);
 
   toggle(section: string) {
     const s = new Set(this.openSections());

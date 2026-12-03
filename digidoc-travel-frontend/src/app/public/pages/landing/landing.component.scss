@@ -870,3 +870,236 @@
     align-items: center;
   }
 }
+
+// ============================================================
+// Ebrisk direction
+// Editorial navy canvas, floating navigation and restrained gold detail.
+// ============================================================
+:host {
+  background: #e4f1fa;
+  color: #030616;
+}
+
+.navbar {
+  top: 20px;
+  left: 24px;
+  right: 24px;
+  max-width: 1240px;
+  margin: 0 auto;
+  border: 1px solid rgba(20, 59, 94, 0.12);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.86);
+  box-shadow: 0 8px 32px rgba(20, 59, 94, 0.1);
+}
+
+.navbar__container {
+  max-width: none;
+  height: 64px;
+  padding: 0 24px;
+}
+
+.navbar__brand-name,
+.navbar__brand-product,
+.navbar__link {
+  font-family: var(--font-sans);
+}
+
+.navbar__brand-name,
+.navbar__link:hover {
+  color: #143b5e;
+}
+
+.navbar__brand-product {
+  color: #75818c;
+}
+
+.navbar__btn-login {
+  color: #143b5e !important;
+}
+
+.navbar__btn-register,
+.hero__btn-primary,
+.cta__btn-primary {
+  background: #29845a !important;
+  border-color: #29845a !important;
+  color: #ffffff !important;
+}
+
+.navbar__btn-register:hover,
+.hero__btn-primary:hover,
+.cta__btn-primary:hover {
+  background: #216e4e !important;
+  border-color: #216e4e !important;
+}
+
+.hero {
+  padding-top: 156px;
+  padding-bottom: 88px;
+  background: linear-gradient(180deg, #e4f1fa 0%, #f5f7fa 100%);
+}
+
+.hero__title,
+.features__title,
+.how__title,
+.cta__title {
+  font-family: var(--font-display);
+  color: #143b5e;
+}
+
+.hero__title {
+  font-size: clamp(2.5rem, 5vw, 4.5rem);
+  line-height: 1.06;
+  letter-spacing: -0.045em;
+}
+
+.hero__title-accent {
+  color: #292a71;
+}
+
+.hero__description,
+.features__subtitle,
+.notice__desc,
+.cta__description {
+  color: #45556c;
+}
+
+.hero__badge {
+  border-color: rgba(20, 59, 94, 0.16);
+  background: rgba(255, 255, 255, 0.62);
+  color: #45556c;
+}
+
+.hero__badge-dot {
+  background: #ecc236;
+}
+
+.hero__card {
+  border-color: #e3e8ef;
+  border-radius: 12px;
+  box-shadow: 0 16px 36px rgba(20, 59, 94, 0.12);
+}
+
+.hero__card-status--approved,
+.hero__card-icon {
+  background: #d8f0e2;
+  color: #216e4e;
+}
+
+.hero__ops-icon,
+.hero__trust-text a,
+.hero__card-link {
+  color: #216e4e;
+}
+
+.notice {
+  background: #143b5e;
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+.notice__icon {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ecc236;
+}
+
+.notice__title,
+.notice__desc {
+  color: #ffffff;
+}
+
+.notice__btn {
+  background: #ecc236 !important;
+  border-color: #ecc236 !important;
+  color: #030616 !important;
+}
+
+.features {
+  background: #ffffff;
+}
+
+.features__label,
+.how__label {
+  color: #292a71;
+}
+
+.features__card {
+  border-color: #e3e8ef;
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(20, 59, 94, 0.04);
+}
+
+.features__card:hover {
+  border-color: #b7d6ea;
+  box-shadow: 0 10px 24px rgba(20, 59, 94, 0.08);
+}
+
+.features__icon--dark,
+.how__step-number {
+  background: #143b5e;
+}
+
+.how {
+  background: #e4f1fa;
+}
+
+.how__step-line {
+  background: #b7d6ea;
+}
+
+.cta {
+  background: #143b5e;
+}
+
+.cta__title,
+.cta__description {
+  color: #ffffff;
+}
+
+.cta__btn-secondary {
+  color: #ffffff !important;
+  border-color: rgba(255, 255, 255, 0.36) !important;
+}
+
+.cta__btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.1) !important;
+  border-color: #ffffff !important;
+}
+
+.footer {
+  background: #0a2440;
+  border-top-color: rgba(255, 255, 255, 0.12);
+}
+
+.footer__brand-name,
+.footer__col-title {
+  color: #ffffff;
+}
+
+.footer__brand-tagline,
+.footer__brand-desc,
+.footer__link,
+.footer__bottom p {
+  color: rgba(255, 255, 255, 0.64);
+}
+
+.footer__link:hover {
+  color: #ecc236;
+}
+
+.footer__bottom {
+  border-top-color: rgba(255, 255, 255, 0.12);
+}
+
+@media (max-width: 768px) {
+  .navbar {
+    left: 12px;
+    right: 12px;
+  }
+
+  .navbar__container {
+    padding: 0 16px;
+  }
+
+  .hero {
+    padding-top: 112px;
+  }
+}

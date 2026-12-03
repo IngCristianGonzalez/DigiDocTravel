@@ -3,6 +3,8 @@
 // B2B Professional Product · WCAG 2.1 AA Compliant
 // ============================================================
 
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap');
+
 // --- Functional Palette (SL Global) ---
 :root {
   // Brand
@@ -140,23 +142,98 @@
 }
 
 // ============================================================
+// Ebrisk visual language
+// Shared palette for DigiDoc: navy structure, yellow interaction,
+// deep blue emphasis and green conversion actions.
+// ============================================================
+:root {
+  --sl-orange-500: #ecc236;
+  --sl-orange-600: #d3a91a;
+  --sl-orange-700: #a77f0d;
+
+  --sl-black: #030616;
+  --sl-gray-900: #143b5e;
+  --sl-gray-800: #1d5079;
+  --sl-gray-700: #45556c;
+  --sl-gray-600: #64748b;
+  --sl-gray-500: #75818c;
+  --sl-gray-400: #aab5c1;
+  --sl-gray-300: #ccd5de;
+  --sl-gray-200: #e3e8ef;
+  --sl-gray-100: #f1f2f3;
+  --sl-gray-50: #f5f7fa;
+
+  --sl-success-50: #edf8f2;
+  --sl-success-100: #d8f0e2;
+  --sl-success-200: #b7dfc8;
+  --sl-success-400: #56ae7e;
+  --sl-success-500: #29845a;
+  --sl-success-600: #24784f;
+  --sl-success-700: #216e4e;
+  --sl-success-800: #185238;
+
+  --sl-info-50: #e4f1fa;
+  --sl-info-100: #d5e9f6;
+  --sl-info-200: #b7d6ea;
+  --sl-info-400: #5b9bff;
+  --sl-info-700: #1e6395;
+  --sl-info-800: #143b5e;
+
+  --sl-indigo-50: #e9e9ff;
+  --sl-indigo-100: #dadaff;
+  --sl-indigo-600: #292a71;
+  --sl-indigo-700: #202158;
+
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --hsk-font-family: var(--font-sans);
+  --font-display: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+  --font-body: var(--font-sans);
+  --font-heading: var(--font-display);
+  --font-ui: var(--font-sans);
+
+  --hsk-primary: #143b5e;
+  --hsk-brand-deep: #292a71;
+  --hsk-accent: #ecc236;
+  --color-bg-card: #ffffff;
+  --color-bg-dashboard: #e4f1fa;
+  --color-bg-container: #f3f5f8;
+  --color-bg-surface: #f5f7fa;
+  --color-bg-highlight: #e9e9ff;
+  --color-text-primary: #030616;
+  --color-text-heading: #143b5e;
+  --color-text-secondary: #45556c;
+  --color-text-muted: #75818c;
+  --color-border: #e3e8ef;
+  --color-border-strong: #cad5e2;
+  --shadow-focus: 0 0 0 3px rgba(20, 59, 94, 0.18);
+
+  --p-primary-color: #143b5e;
+  --p-primary-contrast-color: #ffffff;
+  --p-highlight-color: #143b5e;
+  --p-highlight-color-focus: #0f2d4a;
+  --p-highlight-text-color: #ffffff;
+  --p-formfield-focus-border-color: #292a71;
+  --p-formfield-focus-ring-color: rgba(41, 42, 113, 0.16);
+}
+
+// ============================================================
 // PrimeNG Theme Overrides (Lara - SL Global)
 // ============================================================
 
 // --- PrimeNG Variables ---
 :root {
-  // Primary (Orange)
-  --p-primary-color: #f8ad3a;
+  // Primary (Ebrisk navy)
+  --p-primary-color: #143b5e;
   --p-primary-contrast-color: #ffffff;
-  --p-highlight-color: #f8ad3a;
-  --p-highlight-color-focus: #e0952d;
-  --p-highlight-text-color: #1d1d1b;
+  --p-highlight-color: #143b5e;
+  --p-highlight-color-focus: #0f2d4a;
+  --p-highlight-text-color: #ffffff;
 
   // Form controls
   --p-formfield-border-color: #c4c6cc;
   --p-formfield-hover-border-color: #a8aab0;
-  --p-formfield-focus-border-color: #f8ad3a;
-  --p-formfield-focus-ring-color: rgba(248, 173, 58, 0.12);
+  --p-formfield-focus-border-color: #292a71;
+  --p-formfield-focus-ring-color: rgba(41, 42, 113, 0.16);
   --p-formfield-disabled-background: #f7f8f9;
   --p-formfield-disabled-color: #8a8c92;
   --p-formfield-border-radius: 6px;
@@ -204,18 +281,18 @@ html, body {
 
 body {
   font-family: var(--font-sans);
-  background-color: var(--sl-gray-100);
-  color: var(--sl-black);
+  background-color: var(--sl-gray-50);
+  color: var(--color-text-primary);
   line-height: 1.5;
 }
 
 a {
-  color: var(--sl-orange-500);
+  color: var(--hsk-primary);
   text-decoration: none;
   transition: color var(--duration-fast) ease;
 
   &:hover {
-    color: var(--sl-orange-700);
+    color: var(--hsk-brand-deep);
   }
 
   &:focus-visible {
@@ -275,8 +352,8 @@ input {
   }
 
   &:focus:not(:disabled) {
-    border-color: var(--sl-orange-500) !important;
-    box-shadow: 0 0 0 3px rgba(248, 173, 58, 0.12) !important;
+      border-color: #292a71 !important;
+      box-shadow: 0 0 0 3px rgba(41, 42, 113, 0.16) !important;
   }
 
   &:disabled {
@@ -340,8 +417,8 @@ input {
     }
 
     &.p-highlight {
-      background: var(--sl-orange-500) !important;
-      border-color: var(--sl-orange-500) !important;
+      background: #143b5e !important;
+      border-color: #143b5e !important;
     }
 
     &:focus-visible {
@@ -396,17 +473,17 @@ input {
 
 // --- Link ---
 .p-link {
-  color: var(--sl-orange-600) !important;
+  color: #143b5e !important;
   font-weight: 500 !important;
 
   &:hover {
-    color: var(--sl-orange-700) !important;
+    color: #292a71 !important;
   }
 }
 
 // --- Focus Ring Utility ---
 .p-focusable:focus-visible {
-  outline: 2px solid var(--sl-orange-500) !important;
+  outline: 2px solid #ecc236 !important;
   outline-offset: 2px !important;
 }
 

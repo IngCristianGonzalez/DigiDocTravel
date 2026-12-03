@@ -909,3 +909,43 @@
 .dashboard__quick-access-item--documents i { color: var(--sl-info-400); }
 .dashboard__quick-access-item--payments i { color: var(--sl-success-400); }
 .dashboard__quick-access-item--events i { color: var(--sl-warning-400); }
+
+// Ebrisk dashboard finish: navy hierarchy, IBM Plex numbers and quieter elevation.
+.dashboard__header,
+.dashboard__alerts,
+.dashboard__empty-card,
+.kpi-card {
+  border-color: #e3e8ef;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(20, 59, 94, 0.06);
+}
+
+.dashboard__title,
+.kpi-card__value,
+.dashboard__quick-access-title,
+.dashboard__section-title {
+  font-family: var(--font-display);
+}
+
+.dashboard__title,
+.dashboard__section-title,
+.dashboard__quick-access-title {
+  color: #143b5e;
+}
+
+.dashboard__quick-access-title {
+  color: #ffffff;
+}
+
+.dashboard__icon-box {
+  background: #143b5e;
+}
+
+.dashboard__quick-access {
+  background: #143b5e;
+}
+
+.dashboard__quick-access-title i,
+.dashboard__section-title i {
+  color: #ecc236;
+}
