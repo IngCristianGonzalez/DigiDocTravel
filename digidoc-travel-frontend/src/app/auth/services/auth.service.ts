@@ -27,6 +27,8 @@ function roleName(r: any): string {
   return typeof r === 'string' ? r : (r?.name ?? '');
 }
 
+import { environment } from '../../../environments/environment';
+
 export interface RegisterRequest {
   fullName: string;
   email: string;
@@ -39,7 +41,7 @@ export interface RegisterRequest {
   providedIn: 'root',
 })
 export class AuthService {
-  private readonly API_URL = '/api/auth';
+  private readonly API_URL = `${environment.apiUrl}/api/auth`;
 
   private _user = signal<User | null>(null);
   private _token = signal<string | null>(null);

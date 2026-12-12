@@ -1,3 +1,4 @@
+import { environment } from '../../../../environments/environment';
 import { Component, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -127,6 +128,6 @@ export class RegisterComponent {
   }
 
   signUpWithGoogle(): void {
-    window.open('/api/auth/google', '_self');
+    window.open(`${environment.apiUrl}/api/auth/google`, '_self');
   }
 }

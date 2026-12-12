@@ -12,6 +12,7 @@ import { User } from '../users/entities/user.entity.js';
 import { Role } from '../roles/entities/role.entity.js';
 import { Permission } from '../permissions/entities/permission.entity.js';
 import { AuditLog } from '../audit/entities/audit-log.entity.js';
+import { AuthSeeder } from './auth.seeder.js';
 
 @Module({
   imports: [
@@ -32,7 +33,7 @@ import { AuditLog } from '../audit/entities/audit-log.entity.js';
     AuditModule,
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtStrategy],
+  providers: [AuthService, JwtStrategy, AuthSeeder],
   exports: [AuthService],
 })
 export class AuthModule {}

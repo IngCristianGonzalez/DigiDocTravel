@@ -1,0 +1,50 @@
+# Render Blueprint - QA (backend Docker + frontend estático)
+# La DB vive en Supabase (ver docs/QA_RENDER_SUPABASE.md). Render free:
+# backend duerme a los 15 min sin tráfico, sin disco persistente.
+# Rama de despliegue: qa (auto-deploy en cada push a qa).
+services:
+  - type: web
+    name: digidoc-qa-api
+    runtime: docker
+    rootDir: digidoc-travel-backend
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # URI de Supabase (Settings -> Database -> Connection string, 5432 o pooler 6543)
+      - key: DATABASE_URL
+        sync: false
+      - key: DB_SSL
+        value: "true"
+      # Sin init.sql en este proyecto: TypeORM crea las tablas al arrancar.
+      - key: DB_SYNCHRONIZE
+        value: "true"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: ENCRYPTION_KEY
+        generateValue: true
+      # Login inicial QA: se crea al arrancar (rol admin). Cambiar tras el primer ingreso.
+      - key: QA_ADMIN_EMAIL
+        value: admin@digidoc.qa
+      - key: QA_ADMIN_PASSWORD
+        sync: false
+      # URL pública del frontend (se pone tras el primer deploy del web)
+      - key: CORS_ORIGIN
+        sync: false
+      # Sin REDIS_HOST: caché en memoria (una sola instancia, ver AppModule).
+
+  - type: web
+    name: digidoc-qa-web
+    runtime: static
+    rootDir: digidoc-travel-frontend
+    buildCommand: npm ci --legacy-peer-deps && npx ng build --configuration qa
+    staticPublishPath: ./dist/digidoc-travel-frontend/browser
+    routes:
+      # SPA: rutas Angular profundas deben servir index.html
+      - type: rewrite
+        source: /*
+        destination: /index.html

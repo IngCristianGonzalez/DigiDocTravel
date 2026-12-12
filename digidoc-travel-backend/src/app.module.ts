@@ -36,6 +36,7 @@ import { Payment } from './payments/entities/payment.entity.js';
 import { Event } from './events/entities/event.entity.js';
 import { EventParticipant } from './events/entities/event-participant.entity.js';
 import { Notification } from './notifications/entities/notification.entity.js';
+import { HealthController } from './health/health.controller.js';
 
 @Module({
   imports: [
@@ -52,12 +53,21 @@ import { Notification } from './notifications/entities/notification.entity.js';
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
       useFactory: (configService: ConfigService) => ({
-        type: 'postgres',
+        type: 'postgres' as const,
+        // QA en Supabase: usar DATABASE_URL (URI completa con SSL).
+        // Sin DATABASE_URL se usan las variables DB_* (local/Docker).
+        url: configService.get<string>('DATABASE_URL') || undefined,
         host: configService.get<string>('DB_HOST', 'localhost'),
         port: configService.get<number>('DB_PORT', 5432),
         username: configService.get<string>('DB_USERNAME', 'postgres'),
         password: configService.get<string>('DB_PASSWORD', 'postgres'),
         database: configService.get<string>('DB_NAME', 'digidoc_travel'),
+        // Supabase exige SSL; localmente va apagado (DB_SSL no definido).
+        ssl:
+          configService.get<string>('DB_SSL') === 'true' ||
+          !!configService.get<string>('DATABASE_URL')
+            ? { rejectUnauthorized: false }
+            : false,
         entities: [
           User,
           Role,
@@ -77,19 +87,31 @@ import { Notification } from './notifications/entities/notification.entity.js';
           EventParticipant,
           Notification,
         ],
-        synchronize: configService.get<string>('NODE_ENV') !== 'production',
+        // QA (Supabase sin init.sql): DB_SYNCHRONIZE=true crea las tablas
+        // al arrancar. En prod real va en false (default fuera de dev).
+        synchronize:
+          configService.get<string>('DB_SYNCHRONIZE') === 'true' ||
+          (configService.get<string>('DB_SYNCHRONIZE') !== 'false' &&
+            configService.get<string>('NODE_ENV') !== 'production'),
       }),
       inject: [ConfigService],
     }),
     CacheModule.registerAsync({
       isGlobal: true,
       imports: [ConfigModule],
-      useFactory: (configService: ConfigService) => ({
-        store: 'redis',
-        host: configService.get<string>('REDIS_HOST', 'localhost'),
-        port: configService.get<number>('REDIS_PORT', 6379),
-        ttl: 60000,
-      }),
+      useFactory: (configService: ConfigService): any => {
+        // Render free no tiene Redis: sin REDIS_HOST se usa caché en
+        // memoria (válido para QA de una sola instancia; refresh tokens
+        // y lockout de login viven el tiempo de vida del proceso).
+        const redisHost = configService.get<string>('REDIS_HOST');
+        if (!redisHost) return { ttl: 60000 };
+        return {
+          store: 'redis',
+          host: redisHost,
+          port: configService.get<number>('REDIS_PORT', 6379),
+          ttl: 60000,
+        };
+      },
       inject: [ConfigService],
     }),
     AuthModule,
@@ -107,6 +129,7 @@ import { Notification } from './notifications/entities/notification.entity.js';
     DashboardModule,
     ReportsModule,
   ],
+  controllers: [HealthController],
   providers: [
     {
       provide: APP_GUARD,
