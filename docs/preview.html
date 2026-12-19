@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>architecture.md</title>
+<style>
+  :root { --bg: #0d1117; --fg: #e6edf3; --muted: #8b949e; --border: #30363d; --accent: #58a6ff; --code-bg: #161b22; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; background: var(--bg); color: var(--fg); line-height: 1.6; }
+  .container { max-width: 860px; margin: 0 auto; padding: 40px 24px; }
+  .header { border-bottom: 1px solid var(--border); padding-bottom: 16px; margin-bottom: 24px; display:flex; justify-content:space-between; align-items:center; }
+  .header h1 { font-size: 14px; color: var(--muted); margin:0; letter-spacing: 0.05em; text-transform: uppercase; }
+  .header span { font-size: 13px; color: var(--muted); }
+  .markdown-body h1, .markdown-body h2, .markdown-body h3 { border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+  .markdown-body a { color: var(--accent); text-decoration: none; }
+  .markdown-body a:hover { text-decoration: underline; }
+  .markdown-body code { background: var(--code-bg); padding: 2px 6px; border-radius: 6px; font-size: 85%; }
+  .markdown-body pre { background: var(--code-bg); padding: 16px; border-radius: 8px; overflow: auto; border: 1px solid var(--border); }
+  .markdown-body pre code { background: transparent; padding: 0; }
+  .markdown-body blockquote { border-left: 4px solid var(--border); margin: 0; padding: 0 16px; color: var(--muted); }
+  .markdown-body table { border-collapse: collapse; width: 100%; }
+  .markdown-body table th, .markdown-body table td { border: 1px solid var(--border); padding: 8px 12px; }
+  .markdown-body table tr:nth-child(2n) { background: var(--code-bg); }
+  .empty { text-align:center; padding: 80px 0; color: var(--muted); }
+</style>
+</head>
+<body>
+  <div class="container">
+    <div class="header"><h1>RustMDown — Visor Markdown</h1><span>architecture.md</span></div>
+    <div class="markdown-body"><h1>Arquitectura — Estándares y buenas prácticas para proyectos .NET C#</h1>
+<blockquote>
+<p>Este documento define el marco arquitectónico de referencia. Todo el código
+generado en el repositorio debe alinearse con estos principios. Si no está
+aquí, no es un requisito de arquitectura.</p>
+</blockquote>
+<hr />
+<h2>Tabla de contenidos</h2>
+<ol>
+<li><a href="#1-principios-solid">Principios SOLID</a></li>
+<li><a href="#2-clean-architecture-capas">Clean Architecture (capas)</a></li>
+<li><a href="#3-patrones-de-dise%C3%B1o">Patrones de diseño</a></li>
+<li><a href="#4-domain-driven-design-t%C3%A1ctico">Domain-Driven Design (táctico)</a></li>
+<li><a href="#5-cqrs-con-mediatr">CQRS con MediatR</a></li>
+<li><a href="#6-manejo-de-errores">Manejo de errores</a></li>
+<li><a href="#7-validaciones">Validaciones</a></li>
+<li><a href="#8-inyecci%C3%B3n-de-dependencias">Inyección de dependencias</a></li>
+<li><a href="#9-logging-tracing-y-m%C3%A9tricas">Logging, tracing y métricas</a></li>
+<li><a href="#10-seguridad">Seguridad</a></li>
+<li><a href="#11-performance">Performance</a></li>
+<li><a href="#12-estrategia-de-pruebas">Estrategia de pruebas</a></li>
+</ol>
+<hr />
+<h2>1. Principios SOLID</h2>
+<p>Cada principio tiene una manifestación concreta en este repositorio.</p>
+<h3>S — Single Responsibility Principle (SRP)</h3>
+<blockquote>
+<p>Una clase debe tener una única razón para cambiar.</p>
+</blockquote>
+<ul>
+<li><strong>Domain</strong>: las entidades solo contienen lógica de negocio y reglas de
+integridad. No saben de persistencia, serialización ni presentación.</li>
+<li><strong>Application</strong>: cada handler (<code>IRequestHandler&lt;T, R&gt;</code>) se ocupa de <strong>un</strong>
+caso de uso. No mezcles lógica de múltiples comandos en un mismo handler.</li>
+<li><strong>Infrastructure</strong>: cada repositorio se ocupa de <strong>una</strong> raíz de agregado.</li>
+</ul>
+<pre><code class="language-csharp">// Correcto: UserRepository solo sabe de persistir Users
+public sealed class UserRepository : IUserRepository
+{
+    private readonly AppDbContext _context;
+
+    public UserRepository(AppDbContext context) =&gt; _context = context;
+
+    public Task&lt;User?&gt; GetByIdAsync(UserId id, CancellationToken ct)
+        =&gt; _context.Users.FirstOrDefaultAsync(u =&gt; u.Id == id, ct);
+}
+</code></pre>
+<h3>O — Open/Closed Principle (OCP)</h3>
+<blockquote>
+<p>Las entidades deben estar abiertas para extensión, cerradas para modificación.</p>
+</blockquote>
+<pre><code class="language-csharp">// Domain: los errores se extienden por composición, no modificando Error
+public abstract record Error(string Code, string Description);
+
+// Nuevos errores se crean como static class, no se modifica Error
+public static class UserErrors
+{
+    public static readonly Error NotFound = new("User.NotFound", "Usuario no encontrado.");
+    public static readonly Error InvalidEmail = new("User.InvalidEmail", "Email inválido.");
+}
+</code></pre>
+<ul>
+<li>Preferir herencia de interfaces o composición sobre modificar clases existentes.</li>
+<li>Usar <code>Strategy</code>, <code>Decorator</code>, `Chain of Responsibility» cuando un bloque de
+lógica deba ser extensible sin tocar el código existente.</li>
+</ul>
+<h3>L — Liskov Substitution Principle (LSP)</h3>
+<blockquote>
+<p>Los subtipos deben ser sustituibles por sus tipos base sin alterar la corrección
+del programa.</p>
+</blockquote>
+<ul>
+<li>Las implementaciones de interfaces (<code>IUserRepository</code>) deben cumplir el contrato
+definido en Domain. No lances excepciones no documentadas.</li>
+<li>Las clases derivadas no deben debilitar las precondiciones ni fortalecer las
+postcondiciones del tipo base.</li>
+</ul>
+<pre><code class="language-csharp">// Correcto: ambas implementaciones respetan el contrato de IUserRepository
+public sealed class UserRepository : IUserRepository { /* ... */ }
+public sealed class InMemoryUserRepository : IUserRepository { /* ... */ }
+</code></pre>
+<h3>I — Interface Segregation Principle (ISP)</h3>
+<blockquote>
+<p>Los clientes no deben ser forzados a depender de interfaces que no usan.</p>
+</blockquote>
+<ul>
+<li>Interfaces pequeñas y cohesivas (principio de granularidad).</li>
+<li>Un repositorio expone solo los métodos que su agregado necesita.</li>
+</ul>
+<pre><code class="language-csharp">// Correcto: cada interfaz tiene un propósito claro
+public interface IUserRepository
+{
+    Task&lt;User?&gt; GetByIdAsync(UserId id, CancellationToken ct);
+    Task AddAsync(User user, CancellationToken ct);
+}
+
+public interface INotificationService
+{
+    Task SendAsync(Notification notification, CancellationToken ct);
+}
+</code></pre>
+<h3>D — Dependency Inversion Principle (DIP)</h3>
+<blockquote>
+<p>Los módulos de alto nivel no deben depender de módulos de bajo nivel. Ambos
+deben depender de abstracciones.</p>
+</blockquote>
+<ul>
+<li><strong>Domain</strong> define las interfaces de repositorio (abstracción).</li>
+<li><strong>Infrastructure</strong> implementa esas interfaces.</li>
+<li><strong>Application</strong> depende solo de las interfaces, nunca de Infrastructure.</li>
+</ul>
+<pre><code class="language-csharp">// Application depende de abstracción (IUserRepository), no de implementación
+public sealed class CreateUserHandler : IRequestHandler&lt;CreateUserCommand, Result&lt;UserId&gt;&gt;
+{
+    private readonly IUserRepository _repository; // ← abstracción
+
+    public CreateUserHandler(IUserRepository repository) =&gt; _repository = repository;
+}
+</code></pre>
+<hr />
+<h2>2. Clean Architecture (capas)</h2>
+<h3>Estructura de proyectos</h3>
+<pre><code>src/
+├── {ProjectName}.Domain/               ← Capa más interna: entidades, value objects,
+│   ├── Entities/                           agregados, interfaces de repositorio,
+│   ├── ValueObjects/                       errores de dominio, enums.
+│   ├── Aggregates/
+│   ├── Interfaces/
+│   └── Errors/
+│
+├── {ProjectName}.Application/          ← Casos de uso (commands/queries con MediatR),
+│   ├── Commands/                          DTOs, interfaces de servicios de aplicación,
+│   ├── Queries/                           validaciones con FluentValidation,
+│   ├── Dtos/                              mapeadores (Mapster/Manual).
+│   ├── Mappings/
+│   ├── Interfaces/
+│   └── Validators/
+│
+├── {ProjectName}.Infrastructure/       ← Implementaciones concretas: EF Core DbContext,
+│   ├── Data/                              repositorios, servicios de terceros,
+│   ├── Repositories/                      adaptadores de logging/envío de emails,
+│   ├── Services/                          autenticación, caché.
+│   ├── Authentication/
+│   ├── Cache/
+│   └── DependencyInjection/
+│
+└── {ProjectName}.Api/                  ← Punto de entrada: Controllers / Minimal APIs,
+    ├── Controllers/                       middlewares, filtros de excepción,
+    ├── Endpoints/                         configuración DI raíz, OpenAPI/Swagger.
+    ├── Middleware/
+    ├── Filters/
+    └── Program.cs
+
+tests/
+├── {ProjectName}.Domain.Tests/         ← Unitarios puros (sin IO, sin DB)
+├── {ProjectName}.Application.Tests/    ← Unitarios con mocks de repositorios
+├── {ProjectName}.Infrastructure.Tests/ ← Integración con DB (InMemory o testcontainers)
+└── {ProjectName}.Api.Tests/            ← Integración con WebApplicationFactory&lt;Program&gt;
+</code></pre>
+<h3>Reglas de dependencia</h3>
+<pre><code>        ┌──────────────────────────────────┐
+        │           Api (UI)               │
+        │  Controllers / Minimal APIs      │
+        └──────────┬───────────────────────┘
+                   │
+        ┌──────────▼───────────────────────┐
+        │       Application (Use Cases)    │
+        │  Commands, Queries, Handlers     │
+        └──────────┬───────────────────────┘
+                   │
+        ┌──────────▼───────────────────────┐
+        │       Domain (Enterprise Biz)    │
+        │  Entities, VOs, Interfaces       │
+        └──────────┬───────────────────────┘
+                   │
+        ┌──────────▼───────────────────────┐
+        │    Infrastructure (Persistence)   │
+        │  EF Core, Repos, Ext Services    │
+        └──────────────────────────────────┘
+</code></pre>
+<ol>
+<li><strong>Domain</strong> — no referencia ninguna capa ni paquete NuGet externo (solo BCL:
+<code>System.*</code>). Es el núcleo puro del negocio.</li>
+<li><strong>Application</strong> — referencia Domain. No referencia Infrastructure ni Api.</li>
+<li><strong>Infrastructure</strong> — referencia Application (para implementar sus interfaces).
+No referencia Api.</li>
+<li><strong>Api</strong> — referencia Application e Infrastructure (solo para registro DI).
+Nunca referencia directamente Domain desde los endpoints; siempre a través
+de Application.</li>
+</ol>
+<h3>Dependencias NuGet permitidas por capa</h3>
+<table><thead><tr><th>Capa</th><th>Paquetes permitidos</th></tr></thead><tbody>
+<tr><td>Domain</td><td>Ninguno externo. Solo <code>System.*</code></td></tr>
+<tr><td>Application</td><td><code>MediatR</code>, <code>FluentValidation</code>, <code>Mapster</code> (o AutoMapper), <code>Microsoft.Extensions.*</code></td></tr>
+<tr><td>Infrastructure</td><td>EF Core + driver DB, <code>Microsoft.Extensions.Configuration</code>, <code>Microsoft.Extensions.Logging</code></td></tr>
+<tr><td>Api</td><td><code>Microsoft.AspNetCore.*</code>, <code>Serilog.AspNetCore</code>, <code>Swashbuckle</code> / <code>NSwag</code>, <code>FluentValidation.AspNetCore</code></td></tr>
+<tr><td>Tests</td><td><code>xUnit</code>, <code>FluentAssertions</code>, <code>NSubstitute</code>, <code>Microsoft.NET.Test.Sdk</code>, <code>Testcontainers</code> (para integración)</td></tr>
+</tbody></table>
+<hr />
+<h2>3. Patrones de diseño</h2>
+<h3>Patrones creacionales</h3>
+<h4>Factory Method</h4>
+<p>Usado cuando la creación de una entidad requiere validación o lógica de negocio.</p>
+<pre><code class="language-csharp">public sealed class User
+{
+    private User(UserId id, Email email, Name name)
+    {
+        Id = id;
+        Email = email;
+        Name = name;
+    }
+
+    public UserId Id { get; }
+    public Email Email { get; }
+    public Name Name { get; }
+
+    public static Result&lt;User&gt; Create(Email email, Name name)
+    {
+        // Validación de negocio
+        if (email is null)
+            return Result.Failure&lt;User&gt;(UserErrors.InvalidEmail);
+
+        var user = new User(UserId.New(), email, name);
+        return Result.Success(user);
+    }
+}
+</code></pre>
+<h4>Builder</h4>
+<p>Para construcción de objetos complejos o tests (Test Data Builder).</p>
+<pre><code class="language-csharp">internal sealed class UserBuilder
+{
+    private Email _email = Email.Create("default@test.com").Value;
+    private Name _name = Name.Create("Default").Value;
+
+    public UserBuilder WithEmail(Email email) { _email = email; return this; }
+    public UserBuilder WithName(Name name) { _name = name; return this; }
+
+    public Result&lt;User&gt; Build() =&gt; User.Create(_email, _name);
+}
+</code></pre>
+<h3>Patrones estructurales</h3>
+<h4>Decorator</h4>
+<p>Para añadir comportamientos transversales (logging, caché, retry) sin modificar
+el handler original.</p>
+<pre><code class="language-csharp">public sealed class LoggingHandler&lt;TRequest, TResponse&gt;
+    : IPipelineBehavior&lt;TRequest, TResponse&gt;
+    where TRequest : IRequest&lt;TResponse&gt;
+{
+    private readonly ILogger _logger;
+
+    public async Task&lt;TResponse&gt; Handle(
+        TRequest request,
+        RequestHandlerDelegate&lt;TResponse&gt; next,
+        CancellationToken ct)
+    {
+        _logger.LogInformation("Handling {Request}", typeof(TRequest).Name);
+        var response = await next(ct);
+        _logger.LogInformation("Handled {Request}", typeof(TRequest).Name);
+        return response;
+    }
+}
+</code></pre>
+<h4>Adapter</h4>
+<p>Para aislar dependencias externas (servicios de terceros, SDKs).</p>
+<pre><code class="language-csharp">// Interfaz en Application
+public interface IPaymentGateway
+{
+    Task&lt;PaymentResult&gt; ChargeAsync(PaymentRequest request, CancellationToken ct);
+}
+
+// Adaptador en Infrastructure
+public sealed class StripePaymentGateway : IPaymentGateway
+{
+    private readonly StripeClient _client;
+
+    public StripePaymentGateway(StripeClient client) =&gt; _client = client;
+
+    public async Task&lt;PaymentResult&gt; ChargeAsync(PaymentRequest request, CancellationToken ct)
+    {
+        // Traducción de request a SDK de Stripe
+        var options = new ChargeCreateOptions { /* ... */ };
+        var charge = await _client.Charge.CreateAsync(options, cancellationToken: ct);
+        return PaymentResult.FromStripe(charge);
+    }
+}
+</code></pre>
+<h3>Patrones de comportamiento</h3>
+<h4>Strategy</h4>
+<p>Para algoritmos intercambiables (descuentos, impuestos, notificaciones).</p>
+<pre><code class="language-csharp">public interface ITaxStrategy
+{
+    decimal Calculate(decimal amount);
+}
+
+public sealed class VatTaxStrategy : ITaxStrategy
+{
+    public decimal Calculate(decimal amount) =&gt; amount * 0.21m;
+}
+
+public sealed class NoTaxStrategy : ITaxStrategy
+{
+    public decimal Calculate(decimal amount) =&gt; 0;
+}
+</code></pre>
+<h4>Chain of Responsibility</h4>
+<p>Para pipelines de procesamiento o validaciones encadenadas.</p>
+<pre><code class="language-csharp">public abstract class OrderValidator
+{
+    private OrderValidator? _next;
+
+    public OrderValidator SetNext(OrderValidator next)
+    {
+        _next = next;
+        return next;
+    }
+
+    public virtual Result Validate(Order order)
+        =&gt; _next?.Validate(order) ?? Result.Success(Unit.Value);
+}
+
+public sealed class StockValidator : OrderValidator
+{
+    public override Result Validate(Order order)
+    {
+        if (!HasStock(order))
+            return Result.Failure(OrderErrors.OutOfStock);
+        return base.Validate(order);
+    }
+}
+</code></pre>
+<h4>Observer / Eventos de dominio</h4>
+<p>Para comunicación entre agregados sin acoplamiento.</p>
+<pre><code class="language-csharp">// Evento de dominio
+public sealed record UserCreatedEvent(UserId UserId, Email Email) : IDomainEvent;
+
+// Handler en Application
+public sealed class SendWelcomeEmailHandler : INotificationHandler&lt;UserCreatedEvent&gt;
+{
+    private readonly IEmailService _emailService;
+
+    public async Task Handle(UserCreatedEvent notification, CancellationToken ct)
+    {
+        await _emailService.SendWelcomeAsync(notification.Email, ct);
+    }
+}
+</code></pre>
+<hr />
+<h2>4. Domain-Driven Design (táctico)</h2>
+<h3>Entidades</h3>
+<p>Tienen identidad (comúnmente <code>Guid</code> o <code>record</code> con <code>Id</code>). Se comparan por
+identidad, no por atributos.</p>
+<pre><code class="language-csharp">public sealed class Order
+{
+    public OrderId Id { get; private set; }
+    public CustomerId CustomerId { get; private set; }
+    private readonly List&lt;OrderLine&gt; _lines = [];
+    public IReadOnlyList&lt;OrderLine&gt; Lines =&gt; _lines.AsReadOnly();
+    public OrderStatus Status { get; private set; }
+
+    private Order(OrderId id, CustomerId customerId)
+    {
+        Id = id;
+        CustomerId = customerId;
+        Status = OrderStatus.Pending;
+    }
+
+    public static Result&lt;Order&gt; Create(CustomerId customerId)
+    {
+        if (customerId is null)
+            return Result.Failure&lt;Order&gt;(OrderErrors.InvalidCustomer);
+        return Result.Success(new Order(OrderId.New(), customerId));
+    }
+
+    public Result AddLine(ProductId productId, Quantity quantity, Money price)
+    {
+        if (Status != OrderStatus.Pending)
+            return Result.Failure(OrderErrors.CannotModifyConfirmedOrder);
+        _lines.Add(new OrderLine(productId, quantity, price));
+        return Result.Success(Unit.Value);
+    }
+}
+</code></pre>
+<h3>Value Objects</h3>
+<p>Inmutables, sin identidad. Se comparan por estructura.</p>
+<pre><code class="language-csharp">public sealed record Email
+{
+    public string Value { get; }
+
+    private Email(string value) =&gt; Value = value;
+
+    public static Result&lt;Email&gt; Create(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return Result.Failure&lt;Email&gt;(EmailErrors.Empty);
+
+        if (!Regex.IsMatch(value, @"^[^@\s]+@[^@\s]+\.[^@\s]+$"))
+            return Result.Failure&lt;Email&gt;(EmailErrors.InvalidFormat);
+
+        return Result.Success(new Email(value.ToLowerInvariant()));
+    }
+}
+</code></pre>
+<h3>Agregados</h3>
+<p>Racimo de entidades y value objects que se tratan como una unidad. Transaccional
+consistente.</p>
+<ul>
+<li>Elegir la raíz de agregado: una entidad que es el punto de entrada al agregado.</li>
+<li>La raíz garantiza las invariantes del agregado.</li>
+<li>Los repositorios trabajan <strong>solo</strong> con raíces de agregado.</li>
+</ul>
+<pre><code class="language-csharp">// Aggregate root
+public sealed class Order
+{
+    public OrderId Id { get; private set; }
+    public CustomerId CustomerId { get; private set; }
+    private readonly List&lt;OrderLine&gt; _lines = [];
+    public IReadOnlyList&lt;OrderLine&gt; Lines =&gt; _lines.AsReadOnly();
+    public Money Total =&gt; CalculateTotal();
+
+    // Invariante: no se pueden añadir líneas a una orden confirmada
+    public Result AddLine(ProductId productId, Quantity quantity, Money price)
+    {
+        if (Status != OrderStatus.Pending)
+            return Result.Failure(OrderErrors.CannotModifyConfirmedOrder);
+        // ...
+    }
+}
+</code></pre>
+<h3>Eventos de dominio</h3>
+<p>Notifican que algo relevante ocurrió en el dominio. Disparan efectos secundarios
+en otros agregados o bounded contexts.</p>
+<pre><code class="language-csharp">// Definición (record sellado)
+public sealed record UserCreatedEvent(UserId UserId, Email Email) : IDomainEvent;
+
+// Disparo desde la entidad (opcional, también desde Application)
+public sealed class User
+{
+    private readonly List&lt;IDomainEvent&gt; _domainEvents = [];
+    public IReadOnlyList&lt;IDomainEvent&gt; DomainEvents =&gt; _domainEvents.AsReadOnly();
+
+    public static User Create(Email email, Name name)
+    {
+        var user = new User(UserId.New(), email, name);
+        user._domainEvents.Add(new UserCreatedEvent(user.Id, email));
+        return user;
+    }
+
+    public void ClearEvents() =&gt; _domainEvents.Clear();
+}
+</code></pre>
+<h3>Repositorios</h3>
+<p>Interfaz en Domain, implementación en Infrastructure. Solo para raíces de agregado.</p>
+<pre><code class="language-csharp">// Domain
+public interface IOrderRepository
+{
+    Task&lt;Order?&gt; GetByIdAsync(OrderId id, CancellationToken ct = default);
+    Task AddAsync(Order order, CancellationToken ct = default);
+    Task UpdateAsync(Order order, CancellationToken ct = default);
+    Task DeleteAsync(OrderId id, CancellationToken ct = default);
+}
+</code></pre>
+<hr />
+<h2>5. CQRS con MediatR</h2>
+<p>Separación de comandos (escriben) y queries (leen).</p>
+<pre><code class="language-csharp">// ─── Command (escribe) ───
+public sealed record CreateUserCommand(Email Email, Name Name) : IRequest&lt;Result&lt;UserId&gt;&gt;;
+
+public sealed class CreateUserHandler : IRequestHandler&lt;CreateUserCommand, Result&lt;UserId&gt;&gt;
+{
+    private readonly IUserRepository _repository;
+    private readonly IPublisher _publisher;
+
+    public CreateUserHandler(IUserRepository repository, IPublisher publisher)
+    {
+        _repository = repository;
+        _publisher = publisher;
+    }
+
+    public async Task&lt;Result&lt;UserId&gt;&gt; Handle(CreateUserCommand command, CancellationToken ct)
+    {
+        var userResult = User.Create(command.Email, command.Name);
+        if (userResult.IsFailure)
+            return Result.Failure&lt;UserId&gt;(userResult.Error);
+
+        await _repository.AddAsync(userResult.Value, ct);
+
+        // Publicar eventos de dominio
+        foreach (var domainEvent in userResult.Value.DomainEvents)
+            await _publisher.Publish(domainEvent, ct);
+
+        return Result.Success(userResult.Value.Id);
+    }
+}
+
+// ─── Query (solo lectura) ───
+public sealed record GetUserQuery(UserId UserId) : IRequest&lt;Result&lt;UserDto&gt;&gt;;
+
+public sealed class GetUserHandler : IRequestHandler&lt;GetUserQuery, Result&lt;UserDto&gt;&gt;
+{
+    private readonly IUserRepository _repository;
+
+    public GetUserHandler(IUserRepository repository) =&gt; _repository = repository;
+
+    public async Task&lt;Result&lt;UserDto&gt;&gt; Handle(GetUserQuery query, CancellationToken ct)
+    {
+        var user = await _repository.GetByIdAsync(query.UserId, ct);
+        if (user is null)
+            return Result.Failure&lt;UserDto&gt;(UserErrors.NotFound);
+
+        return Result.Success(UserDto.FromEntity(user));
+    }
+}
+</code></pre>
+<h3>Pipeline behaviors (cross-cutting)</h3>
+<pre><code class="language-csharp">// Validación automática
+public sealed class ValidationBehavior&lt;TRequest, TResponse&gt;
+    : IPipelineBehavior&lt;TRequest, TResponse&gt;
+    where TRequest : IRequest&lt;TResponse&gt;
+{
+    private readonly IEnumerable&lt;IValidator&lt;TRequest&gt;&gt; _validators;
+
+    public async Task&lt;TResponse&gt; Handle(
+        TRequest request,
+        RequestHandlerDelegate&lt;TResponse&gt; next,
+        CancellationToken ct)
+    {
+        if (_validators.Any())
+        {
+            var context = new ValidationContext&lt;TRequest&gt;(request);
+            var failures = _validators
+                .Select(v =&gt; v.Validate(context))
+                .SelectMany(r =&gt; r.Errors)
+                .Where(f =&gt; f is not null)
+                .ToList();
+
+            if (failures.Count != 0)
+                throw new ValidationException(failures);
+        }
+
+        return await next(ct);
+    }
+}
+</code></pre>
+<h3>Separación estricta commands/queries</h3>
+<table><thead><tr><th>Característica</th><th>Command</th><th>Query</th></tr></thead><tbody>
+<tr><td>Intención</td><td>Escribir / mutar</td><td>Leer / consultar</td></tr>
+<tr><td>Return type</td><td><code>Result&lt;Unit&gt;</code> o <code>Result&lt;Id&gt;</code></td><td><code>Result&lt;TDto&gt;</code></td></tr>
+<tr><td>Side effects</td><td>Sí</td><td>No</td></tr>
+<tr><td>Caché</td><td>Invalidar</td><td>Consultar</td></tr>
+<tr><td>Validación</td><td>Reglas de negocio</td><td>Validación de parámetros</td></tr>
+</tbody></table>
+<hr />
+<h2>6. Manejo de errores</h2>
+<h3>Patrón Result (preferido sobre excepciones)</h3>
+<p>El dominio <strong>nunca lanza excepciones</strong> para flujo de control. Usa el patrón <code>Result</code>.</p>
+<pre><code class="language-csharp">// Domain/Errors/Error.cs
+public abstract record Error(string Code, string Description);
+
+// Domain/Errors/UserErrors.cs
+public static class UserErrors
+{
+    public static readonly Error NotFound = new("User.NotFound", "El usuario no existe.");
+    public static readonly Error DuplicateEmail = new("User.DuplicateEmail", "El email ya está registrado.");
+    public static readonly Error InvalidEmail = new("User.InvalidEmail", "El formato del email es inválido.");
+}
+
+// Result&lt;T&gt; genérico
+public sealed record Result&lt;T&gt;
+{
+    public bool IsSuccess { get; }
+    public bool IsFailure =&gt; !IsSuccess;
+    public T Value { get; }
+    public Error Error { get; }
+
+    private Result(T value)
+    {
+        IsSuccess = true;
+        Value = value;
+        Error = default!;
+    }
+
+    private Result(Error error)
+    {
+        IsSuccess = false;
+        Value = default!;
+        Error = error;
+    }
+
+    public static Result&lt;T&gt; Success(T value) =&gt; new(value);
+    public static Result&lt;T&gt; Failure(Error error) =&gt; new(error);
+
+    public static implicit operator Result&lt;T&gt;(T value) =&gt; Success(value);
+}
+</code></pre>
+<h3>Cuándo usar excepciones</h3>
+<p>Solo para errores irrecuperables del programador (bugs) o del sistema:</p>
+<ul>
+<li>Argumentos <code>null</code> inesperados (<code>ArgumentNullException</code>).</li>
+<li>Invariantes violadas que deberían ser imposibles (<code>InvalidOperationException</code>).</li>
+<li>Fallos de infraestructura irrecuperables (disco lleno, red caída sin retry).</li>
+</ul>
+<h3>Mapeo de errores a HTTP (Api)</h3>
+<pre><code class="language-csharp">public sealed class ResultToHttpMapper
+{
+    public static IResult ToHttpResponse&lt;T&gt;(Result&lt;T&gt; result)
+    {
+        if (result.IsSuccess)
+            return Results.Ok(result.Value);
+
+        return result.Error.Code switch
+        {
+            "User.NotFound" =&gt; Results.NotFound(new ProblemDetails
+            {
+                Title = "Not Found",
+                Detail = result.Error.Description,
+                Status = StatusCodes.Status404NotFound
+            }),
+            "User.DuplicateEmail" =&gt; Results.Conflict(new ProblemDetails
+            {
+                Title = "Conflict",
+                Detail = result.Error.Description,
+                Status = StatusCodes.Status409Conflict
+            }),
+            _ =&gt; Results.BadRequest(new ProblemDetails
+            {
+                Title = "Bad Request",
+                Detail = result.Error.Description,
+                Status = StatusCodes.Status400BadRequest
+            })
+        };
+    }
+}
+</code></pre>
+<hr />
+<h2>7. Validaciones</h2>
+<h3>Primera barrera: Value Objects</h3>
+<p>Los Value Objects se autovalidan en su factory <code>Create</code>.</p>
+<pre><code class="language-csharp">public sealed record Email
+{
+    public string Value { get; }
+    private Email(string value) =&gt; Value = value;
+
+    public static Result&lt;Email&gt; Create(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return Result.Failure&lt;Email&gt;(EmailErrors.Empty);
+        return Result.Success(new Email(value));
+    }
+}
+</code></pre>
+<h3>Segunda barrera: FluentValidation en Application</h3>
+<p>Cada command/query tiene su validador.</p>
+<pre><code class="language-csharp">public sealed class CreateUserValidator : AbstractValidator&lt;CreateUserCommand&gt;
+{
+    public CreateUserValidator()
+    {
+        RuleFor(x =&gt; x.Email)
+            .NotEmpty()
+            .EmailAddress();
+
+        RuleFor(x =&gt; x.Name)
+            .NotEmpty()
+            .MaximumLength(200);
+    }
+}
+</code></pre>
+<p>Los validadores se registran automáticamente con <code>ValidationBehavior</code> en MediatR.</p>
+<h3>Principios de validación</h3>
+<ul>
+<li><strong>Fail fast:</strong> valida en la capa más externa posible (API/Application) antes
+de llegar al dominio.</li>
+<li><strong>El dominio siempre valida sus invariantes</strong> (en factories y métodos) incluso
+si ya se validó antes. No confíes en capas externas.</li>
+<li>Las validaciones de infraestructura (unique constraint, FK) son el último
+recurso, no el primero.</li>
+</ul>
+<hr />
+<h2>8. Inyección de dependencias</h2>
+<h3>Registro por capa</h3>
+<p>Cada proyecto expone un método de extensión para registrar sus servicios.</p>
+<pre><code class="language-csharp">// Infrastructure/DependencyInjection/DependencyInjection.cs
+public static class InfrastructureDependencyInjection
+{
+    public static IServiceCollection AddInfrastructure(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        services.AddDbContext&lt;AppDbContext&gt;(options =&gt;
+            options.UseSqlServer(configuration.GetConnectionString("Default")));
+
+        services.AddScoped&lt;IUserRepository, UserRepository&gt;();
+        services.AddScoped&lt;IOrderRepository, OrderRepository&gt;();
+
+        return services;
+    }
+}
+</code></pre>
+<pre><code class="language-csharp">// Application/DependencyInjection/DependencyInjection.cs
+public static class ApplicationDependencyInjection
+{
+    public static IServiceCollection AddApplication(this IServiceCollection services)
+    {
+        services.AddMediatR(cfg =&gt;
+            cfg.RegisterServicesFromAssembly(typeof(ApplicationDependencyInjection).Assembly));
+
+        services.AddValidatorsFromAssembly(typeof(ApplicationDependencyInjection).Assembly);
+
+        return services;
+    }
+}
+</code></pre>
+<pre><code class="language-csharp">// Api/Program.cs
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services
+    .AddApplication()
+    .AddInfrastructure(builder.Configuration);
+
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
+
+var app = builder.Build();
+
+// Middleware pipeline
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
+
+app.UseHttpsRedirection();
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapEndpoints(); // Extension method para Minimal APIs
+
+app.Run();
+</code></pre>
+<h3>Reglas DI</h3>
+<ul>
+<li><strong>Scoped</strong> para DbContext y repositorios (por request HTTP).</li>
+<li><strong>Singleton</strong> para servicios sin estado (caché, logging, configuración).</li>
+<li><strong>Transient</strong> para handlers de MediatR y validadores.</li>
+<li>No usar Service Locator (<code>IServiceProvider.GetRequiredService</code>). Solo
+inyección por constructor.</li>
+</ul>
+<hr />
+<h2>9. Logging, tracing y métricas</h2>
+<h3>Logging estructurado (Serilog)</h3>
+<pre><code class="language-csharp">// Api/Program.cs
+Log.Logger = new LoggerConfiguration()
+    .WriteTo.Console()
+    .WriteTo.Seq("http://localhost:5341")
+    .Enrich.WithCorrelationId()
+    .Enrich.WithEnvironmentName()
+    .CreateLogger();
+
+builder.Host.UseSerilog();
+</code></pre>
+<ul>
+<li><strong>Nivel DEBUG:</strong> solo en desarrollo, para diagnóstico detallado.</li>
+<li><strong>Nivel INFORMATION:</strong> eventos de negocio (usuario creado, orden pagada).</li>
+<li><strong>Nivel WARNING:</strong> condiciones inesperadas pero manejables (retry exitoso).</li>
+<li><strong>Nivel ERROR:</strong> fallos que requieren atención humana.</li>
+</ul>
+<p>Siempre usar logging estructurado con placeholders, nunca interpolación.</p>
+<pre><code class="language-csharp">// Correcto
+_logger.LogInformation("User {UserId} created at {Timestamp}", user.Id, DateTime.UtcNow);
+
+// Incorrecto
+_logger.LogInformation($"User {user.Id} created at {DateTime.UtcNow}");
+</code></pre>
+<h3>OpenTelemetry</h3>
+<p>Para tracing distribuido y métricas.</p>
+<pre><code class="language-csharp">builder.Services.AddOpenTelemetry()
+    .WithAspNetCoreInstrumentation()
+    .WithHttpClientInstrumentation()
+    .WithTracing(tracing =&gt; tracing
+        .AddSource("MediatR")
+        .AddOtlpExporter())
+    .WithMetrics(metrics =&gt; metrics
+        .AddAspNetCoreInstrumentation()
+        .AddPrometheusExporter());
+</code></pre>
+<hr />
+<h2>10. Seguridad</h2>
+<h3>Autenticación (JWT Bearer)</h3>
+<pre><code class="language-csharp">builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =&gt;
+    {
+        options.Authority = "https://your-identity-server";
+        options.Audience = "your-api";
+        options.TokenValidationParameters.ValidateLifetime = true;
+    });
+</code></pre>
+<h3>Autorización (claims/policies)</h3>
+<pre><code class="language-csharp">builder.Services.AddAuthorization(options =&gt;
+{
+    options.AddPolicy("RequireAdmin", policy =&gt;
+        policy.RequireRole("Admin"));
+    options.AddPolicy("CanManageOrders", policy =&gt;
+        policy.RequireClaim("permission", "orders:write"));
+});
+</code></pre>
+<h3>Principios de seguridad</h3>
+<ul>
+<li><strong>Input validation</strong> en todas las capas (API → Application → Domain).</li>
+<li><strong>Output encoding</strong> — nunca devolver datos internos (stack traces, IDs de BD)
+en respuestas de error.</li>
+<li><strong>OWASP Top 10</strong> — prevenir SQL Injection (EF Core lo maneja con LINQ),
+XSS (no devolver HTML desde la API), CSRF (antiforgery tokens en endpoints
+con cookies).</li>
+<li><strong>Secrets management</strong> — usar User Secrets en desarrollo, Azure Key Vault /
+AWS Secrets Manager / variables de entorno en producción. Nunca secretos
+hardcodeados.</li>
+</ul>
+<h3>Rate limiting (.NET 10)</h3>
+<pre><code class="language-csharp">builder.Services.AddRateLimiter(options =&gt;
+{
+    options.AddFixedWindowLimiter("Api", opt =&gt;
+    {
+        opt.PermitLimit = 100;
+        opt.Window = TimeSpan.FromMinutes(1);
+    });
+});
+</code></pre>
+<hr />
+<h2>11. Performance</h2>
+<h3>Principios</h3>
+<ul>
+<li><strong>Async all the way</strong> — I/O-bound operations siempre con async/await.
+Nunca <code>.Result</code> o <code>.Wait()</code>.</li>
+<li><strong>Paginación</strong> en todas las listas. Nunca devolver <code>IEnumerable&lt;T&gt;</code> sin paginar.</li>
+<li><strong>No N+1 queries</strong> — usar <code>Include</code> / <code>ThenInclude</code> en EF Core o <code>ProjectTo</code>.</li>
+<li><strong>Caché</strong> en queries de alta frecuencia con <code>IMemoryCache</code> o <code>IDistributedCache</code>.</li>
+<li><strong>Connection pooling</strong> — EF Core maneja pool por defecto. No abrir/cerrar
+conexiones manualmente.</li>
+</ul>
+<h3>Buenas prácticas con EF Core</h3>
+<pre><code class="language-csharp">// Correcto: proyección a DTO solo con los campos necesarios
+var users = await _context.Users
+    .Where(u =&gt; u.IsActive)
+    .Select(u =&gt; new UserListItemDto(u.Id, u.Name, u.Email))
+    .ToListAsync(ct);
+
+// Correcto: paginación
+var page = await _context.Orders
+    .OrderByDescending(o =&gt; o.CreatedAt)
+    .Skip((request.Page - 1) * request.PageSize)
+    .Take(request.PageSize)
+    .ToListAsync(ct);
+
+// Evitar: traer entidades completas si solo necesitas 2 campos
+var users = await _context.Users.Where(u =&gt; u.IsActive).ToListAsync(ct);
+return users.Select(u =&gt; new UserListItemDto(u.Id, u.Name, u.Email));
+</code></pre>
+<h3>Async en toda la pila</h3>
+<pre><code class="language-csharp">// Domain interface
+public interface IUserRepository
+{
+    Task&lt;User?&gt; GetByIdAsync(UserId id, CancellationToken ct);
+    Task AddAsync(User user, CancellationToken ct);
+}
+
+// Application handler
+public async Task&lt;Result&lt;UserId&gt;&gt; Handle(CreateUserCommand command, CancellationToken ct)
+{
+    var user = User.Create(command.Email, command.Name);
+    if (user.IsFailure)
+        return Result.Failure&lt;UserId&gt;(user.Error);
+    await _repository.AddAsync(user.Value, ct);
+    return Result.Success(user.Value.Id);
+}
+</code></pre>
+<hr />
+<h2>12. Estrategia de pruebas</h2>
+<h3>La pirámide de tests</h3>
+<pre><code>        ╱╲
+       ╱  ╲           E2E (pocos, críticos)
+      ╱    ╲
+     ╱──────╲
+    ╱        ╲        Integration (algunos)
+   ╱          ╲
+  ╱────────────╲
+ ╱              ╲     Unit tests (muchos, rápidos)
+╱                ╲
+</code></pre>
+<h3>Unit tests (80%+ del esfuerzo)</h3>
+<ul>
+<li>Prueban <strong>una clase</strong> en aislamiento.</li>
+<li>Sin IO, sin DB. Mocks de interfaces con NSubstitute.</li>
+<li>Cubren: happy path + edge cases + errores.</li>
+</ul>
+<pre><code class="language-csharp">public class CreateUserHandlerTests
+{
+    private readonly IUserRepository _repository = Substitute.For&lt;IUserRepository&gt;();
+    private readonly IPublisher _publisher = Substitute.For&lt;IPublisher&gt;();
+    private readonly CreateUserHandler _handler;
+
+    public CreateUserHandlerTests()
+    {
+        _handler = new CreateUserHandler(_repository, _publisher);
+    }
+
+    [Fact]
+    public async Task Handle_WithValidCommand_ReturnsUserId()
+    {
+        // Arrange
+        var email = Email.Create("test@example.com").Value;
+        var name = Name.Create("Test").Value;
+        var command = new CreateUserCommand(email, name);
+
+        // Act
+        var result = await _handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Should().NotBeNull();
+        _repository.Received(1).AddAsync(Arg.Any&lt;User&gt;(), Arg.Any&lt;CancellationToken&gt;());
+    }
+}
+</code></pre>
+<h3>Integration tests (15%)</h3>
+<ul>
+<li>Prueban la interacción real entre capas (con DB real o InMemory).</li>
+<li>Usar <code>WebApplicationFactory&lt;Program&gt;</code> para la API.</li>
+</ul>
+<pre><code class="language-csharp">public class UsersEndpointTests : IClassFixture&lt;WebApplicationFactory&lt;Program&gt;&gt;
+{
+    private readonly HttpClient _client;
+
+    public UsersEndpointTests(WebApplicationFactory&lt;Program&gt; factory)
+    {
+        _client = factory.WithWebHostBuilder(builder =&gt;
+        {
+            builder.UseSetting("ConnectionStrings:Default", "DataSource=:memory:");
+        }).CreateClient();
+    }
+
+    [Fact]
+    public async Task PostUser_WithValidData_Returns201()
+    {
+        var payload = new { email = "user@test.com", name = "Test User" };
+        var response = await _client.PostAsJsonAsync("/api/users", payload);
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+    }
+}
+</code></pre>
+<h3>E2E tests (5%)</h3>
+<ul>
+<li>Pruebas de hum humo sobre el sistema completo desplegado.</li>
+<li>Herramientas: Playwright, Selenium, o HTTP requests contra entorno de staging.</li>
+</ul>
+<h3>Reglas de tests</h3>
+<table><thead><tr><th>Regla</th><th>Explicación</th></tr></thead><tbody>
+<tr><td>Un archivo de test por clase de producción</td><td><code>Tests/&lt;Capa&gt;/&lt;Clase&gt;Tests.cs</code></td></tr>
+<tr><td>Nombre de test: <code>&lt;Método&gt;_&lt;Escenario&gt;_&lt;Resultado&gt;</code></td><td><code>Create_WithInvalidEmail_ReturnsError</code></td></tr>
+<tr><td>AAA explícito</td><td>Separar Arrange / Act / Assert con comentarios o regiones</td></tr>
+<tr><td>Sin dependencia de orden</td><td>Cada test debe poder ejecutarse solo</td></tr>
+<tr><td>Sin estado compartido mutable</td><td>No <code>static</code> mutable entre tests</td></tr>
+<tr><td>Sin acceso a recursos externos</td><td>No llamar a APIs reales, DBs de prod, etc.</td></tr>
+<tr><td>Una aserción conceptual por test</td><td>Preferir un <code>Should().Be()</code> por test, o agrupar aserciones relacionadas</td></tr>
+</tbody></table>
+<hr />
+<h2>Referencias</h2>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/dotnet/architecture/">Microsoft Architecture Guides</a></li>
+<li><a href="https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-architecture.html">Clean Architecture — Robert C. Martin</a></li>
+<li><a href="https://domainlanguage.com/ddd/">Domain-Driven Design — Eric Evans</a></li>
+<li><a href="https://github.com/jbogard/ContosoUniversity">CQRS + MediatR — Jimmy Bogard</a></li>
+<li><a href="https://docs.fluentvalidation.net/">FluentValidation Docs</a></li>
+<li><a href="https://benfoster.io/blog/serilog-best-practices/">Serilog Best Practices</a></li>
+</ul>
+</div>
+  </div>
+</body>
+</html>
