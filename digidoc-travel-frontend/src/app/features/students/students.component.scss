@@ -239,7 +239,7 @@
 :host ::ng-deep .field input[pInputText],
 :host ::ng-deep .field .p-dropdown {
   width: 100%;
-  min-height: 42px;
+  min-height: 48px; height: 48px;
 }
 
 :host ::ng-deep .field .p-dropdown .p-dropdown-label {
@@ -1121,7 +1121,7 @@
     border-top: 1px solid var(--color-bg-surface) !important;
     background: var(--color-bg-surface) !important;
     border-radius: 0 0 var(--radius-lg) var(--radius-lg) !important;
-    padding: 0.5rem !important;
+    padding: var(--space-xs) !important;
   }
 
   .p-inputtext.p-invalid {

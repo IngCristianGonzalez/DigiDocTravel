@@ -373,7 +373,19 @@ input {
   border-radius: var(--radius-md) !important;
   padding: 0.625rem 1.25rem !important;
   height: 40px !important;
+  gap: 0.5rem !important;
   transition: background var(--duration-fast) ease, border-color var(--duration-fast) ease !important;
+
+  .p-button-icon,
+  .pi {
+    margin: 0 !important;
+    flex-shrink: 0 !important;
+    line-height: 1 !important;
+  }
+
+  .p-button-label {
+    flex: 0 1 auto !important;
+  }
 
   &.p-button-outlined {
     background: transparent !important;
@@ -400,6 +412,120 @@ input {
   &.p-button-text {
     padding: 0.625rem 0.75rem !important;
     height: 40px !important;
+  }
+}
+
+// --- Select (Dropdown / Select / MultiSelect) — unified with p-inputtext ---
+.p-dropdown,
+.p-select,
+.p-multiselect {
+  font-family: var(--font-sans) !important;
+  font-size: 0.875rem !important;
+  color: var(--sl-black) !important;
+  background: var(--sl-white) !important;
+  border: 1px solid var(--sl-gray-300) !important;
+  border-radius: var(--radius-md) !important;
+  min-height: 48px !important;
+  height: 48px !important;
+  transition: border-color var(--duration-fast) ease, box-shadow var(--duration-fast) ease !important;
+
+  &:not(.p-disabled):hover {
+    border-color: var(--sl-gray-400) !important;
+  }
+
+  &.p-focus,
+  &.p-inputwrapper-focus,
+  &:focus-within {
+    border-color: #292a71 !important;
+    box-shadow: 0 0 0 3px rgba(41, 42, 113, 0.16) !important;
+  }
+
+  &.p-invalid {
+    border-color: var(--sl-error-600) !important;
+  }
+
+  &.p-disabled {
+    background: var(--sl-gray-50) !important;
+    color: var(--sl-gray-500) !important;
+  }
+}
+
+.p-dropdown .p-dropdown-label,
+.p-select .p-select-label,
+.p-multiselect .p-multiselect-label,
+.p-dropdown .p-dropdown-label.p-placeholder,
+.p-select .p-placeholder {
+  font-family: var(--font-sans) !important;
+  font-size: 0.875rem !important;
+  color: var(--sl-black) !important;
+  padding: 0.625rem 0.75rem !important;
+  line-height: 1.25 !important;
+  display: flex !important;
+  align-items: center !important;
+  min-height: 48px !important;
+
+  &.p-placeholder {
+    color: var(--sl-gray-400) !important;
+  }
+}
+
+.p-dropdown .p-dropdown-trigger,
+.p-select .p-dropdown-trigger,
+.p-multiselect .p-multiselect-trigger {
+  width: 2.5rem !important;
+  color: var(--sl-gray-500) !important;
+  flex-shrink: 0 !important;
+}
+
+.p-dropdown.p-dropdown-clearable .p-dropdown-label,
+.p-select.p-select-clearable .p-select-label {
+  padding-right: 2.5rem !important;
+}
+
+.p-dropdown .p-dropdown-clear-icon,
+.p-select .p-select-clear-icon,
+.p-multiselect .p-multiselect-clear-icon {
+  right: 2.9rem !important;
+  top: 50% !important;
+  margin-top: -0.55rem !important;
+  width: 1rem !important;
+  height: 1rem !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  color: var(--sl-gray-400) !important;
+  font-size: 0.75rem !important;
+  line-height: 1 !important;
+
+  &:hover {
+    color: var(--sl-gray-600) !important;
+  }
+}
+
+// Overlay panel
+.p-dropdown-panel,
+.p-select-overlay,
+.p-multiselect-panel {
+  border: 1px solid var(--sl-gray-200) !important;
+  border-radius: var(--radius-md) !important;
+  box-shadow: var(--shadow-md) !important;
+  overflow: hidden !important;
+}
+
+.p-dropdown-panel .p-dropdown-items .p-dropdown-item,
+.p-select-overlay .p-select-option,
+.p-multiselect-panel .p-multiselect-items .p-multiselect-item {
+  font-size: 0.8125rem !important;
+  padding: 0.625rem 0.75rem !important;
+  color: var(--sl-gray-700) !important;
+
+  &.p-highlight {
+    background: #e4f1fa !important;
+    color: #143b5e !important;
+  }
+
+  &:hover:not(.p-highlight) {
+    background: var(--sl-gray-50) !important;
   }
 }
 
@@ -577,7 +703,8 @@ input {
   }
 
   // Select alineado a la misma altura que los inputs
-  .p-column-filter .p-dropdown {
+  .p-column-filter .p-dropdown,
+  .p-column-filter .p-select {
     display: inline-flex !important;
     align-items: center !important;
     height: var(--erp-filter-h) !important;
@@ -586,12 +713,14 @@ input {
     box-sizing: border-box !important;
     vertical-align: middle !important;
 
-    .p-dropdown-label {
+    .p-dropdown-label,
+    .p-select-label {
       flex: 1 1 auto !important;
       min-width: 0;
       display: flex !important;
       align-items: center !important;
       height: 100% !important;
+      min-height: 0 !important;
       line-height: 1.25 !important;
       padding: 0.375rem 0.5rem !important;
       font-size: 0.8125rem !important;
@@ -604,7 +733,8 @@ input {
       }
     }
 
-    .p-dropdown-trigger {
+    .p-dropdown-trigger,
+    .p-select-trigger {
       flex: 0 0 auto !important;
       width: 1.75rem !important;
       align-self: stretch !important;
@@ -613,7 +743,8 @@ input {
       justify-content: center !important;
     }
 
-    .p-dropdown-clear-icon {
+    .p-dropdown-clear-icon,
+    .p-select-clear-icon {
       right: 1.9rem !important;
       margin-top: -0.5rem !important;
       font-size: 0.75rem !important;
@@ -648,6 +779,118 @@ input {
   .p-column-filter-clear-button {
     display: none !important;
   }
+}
+
+// ============================================================
+// Badge System — DigiDoc / HSK
+// Distinctive pill with subtle border, tabular tracking and semantic dot.
+// Avoids generic flat chips: uses navy / yellow / green semantic family.
+// ============================================================
+:root {
+  --badge-radius: 9999px;
+  --badge-pad-y: 4px;
+  --badge-pad-x: 10px;
+  --badge-gap: 6px;
+  --badge-dot: 6px;
+  --badge-font-size: 0.6875rem;
+  --badge-font-weight: 600;
+  --badge-letter-spacing: 0.02em;
+}
+
+.p-tag {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: var(--badge-gap) !important;
+  border: 1px solid transparent !important;
+  border-radius: var(--badge-radius) !important;
+  padding: var(--badge-pad-y) var(--badge-pad-x) !important;
+  font-size: var(--badge-font-size) !important;
+  font-weight: var(--badge-font-weight) !important;
+  letter-spacing: var(--badge-letter-spacing) !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+}
+
+// Secondary = neutral slate
+.p-tag.p-tag-secondary {
+  background: #f1f2f3 !important;
+  border-color: #e3e8ef !important;
+  color: #45556c !important;
+}
+.p-tag.p-tag-secondary::before {
+  content: '';
+  width: var(--badge-dot);
+  height: var(--badge-dot);
+  border-radius: 50%;
+  background: #75818c;
+  flex-shrink: 0;
+}
+
+// Info = navy (structural)
+.p-tag.p-tag-info {
+  background: #e4f1fa !important;
+  border-color: #b7d6ea !important;
+  color: #143b5e !important;
+}
+.p-tag.p-tag-info::before {
+  content: '';
+  width: var(--badge-dot);
+  height: var(--badge-dot);
+  border-radius: 50%;
+  background: #1e6395;
+  flex-shrink: 0;
+}
+
+// Success = green (operational)
+.p-tag.p-tag-success {
+  background: #edf8f2 !important;
+  border-color: #b7dfc8 !important;
+  color: #216e4e !important;
+}
+.p-tag.p-tag-success::before {
+  content: '';
+  width: var(--badge-dot);
+  height: var(--badge-dot);
+  border-radius: 50%;
+  background: #29845a;
+  flex-shrink: 0;
+}
+
+// Warning = yellow accent (atención)
+.p-tag.p-tag-warning {
+  background: #fef9d6 !important;
+  border-color: #fde68a !important;
+  color: #7a5c00 !important;
+}
+.p-tag.p-tag-warning::before {
+  content: '';
+  width: var(--badge-dot);
+  height: var(--badge-dot);
+  border-radius: 50%;
+  background: #ecc236;
+  flex-shrink: 0;
+}
+
+// Danger = red
+.p-tag.p-tag-danger {
+  background: #fef2f2 !important;
+  border-color: #fecaca !important;
+  color: #991b1b !important;
+}
+.p-tag.p-tag-danger::before {
+  content: '';
+  width: var(--badge-dot);
+  height: var(--badge-dot);
+  border-radius: 50%;
+  background: #dc2626;
+  flex-shrink: 0;
+}
+
+// Contrast / primary alias
+.p-tag.p-tag-contrast {
+  background: #143b5e !important;
+  border-color: #143b5e !important;
+  color: #ffffff !important;
 }
 
 // Panel flotante de los selects de filtro: misma tipografía compacta

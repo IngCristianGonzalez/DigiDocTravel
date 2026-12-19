@@ -31,7 +31,7 @@
   background: var(--sl-white);
   border: 1px solid var(--sl-gray-200);
   border-radius: var(--radius-lg);
-  padding: var(--space-4) var(--space-5);
+  padding: var(--space-md) var(--space-lg);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
 }
 
@@ -397,36 +397,53 @@
 .kpi-card__badge {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  background: var(--sl-gray-50);
-  border: 1px solid var(--sl-gray-200);
-  border-radius: 9999px;
-  padding: 4px 10px;
-  font-size: 0.75rem;
-  color: var(--sl-gray-600);
+  gap: var(--badge-gap, 6px);
+  background: #f1f2f3;
+  border: 1px solid #e3e8ef;
+  border-radius: var(--badge-radius, 9999px);
+  padding: var(--badge-pad-y, 4px) var(--badge-pad-x, 10px);
+  font-size: var(--badge-font-size, 0.6875rem);
+  font-weight: var(--badge-font-weight, 600);
+  letter-spacing: var(--badge-letter-spacing, 0.02em);
+  line-height: 1;
+  color: #45556c;
+  white-space: nowrap;
+
+  &::before {
+    content: '';
+    width: var(--badge-dot, 6px);
+    height: var(--badge-dot, 6px);
+    border-radius: 50%;
+    flex-shrink: 0;
+    background: #75818c;
+  }
 
   &--emerald {
-    background: var(--sl-success-50);
-    border-color: var(--sl-success-200);
-    color: var(--sl-success-800);
+    background: #edf8f2;
+    border-color: #b7dfc8;
+    color: #216e4e;
+    &::before { background: #29845a; }
   }
 
   &--amber {
-    background: var(--sl-warning-50);
-    border-color: var(--sl-warning-200);
-    color: var(--sl-warning-800);
+    background: #fef9d6;
+    border-color: #fde68a;
+    color: #7a5c00;
+    &::before { background: #ecc236; }
   }
 
   &--red {
-    background: var(--sl-error-50);
-    border-color: var(--sl-red-100);
-    color: var(--sl-red-800);
+    background: #fef2f2;
+    border-color: #fecaca;
+    color: #991b1b;
+    &::before { background: #dc2626; }
   }
 
   &--slate {
-    background: var(--sl-gray-50);
-    border-color: var(--sl-gray-200);
-    color: var(--sl-gray-600);
+    background: #f1f2f3;
+    border-color: #e3e8ef;
+    color: #45556c;
+    &::before { background: #75818c; }
   }
 }
 

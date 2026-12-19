@@ -579,7 +579,7 @@
     border-top: 1px solid var(--color-bg-surface) !important;
     background: var(--color-bg-surface) !important;
     border-radius: 0 0 var(--radius-lg) var(--radius-lg) !important;
-    padding: 0.5rem !important;
+    padding: var(--space-xs) !important;
   }
 
   .p-inputtext.p-invalid {
