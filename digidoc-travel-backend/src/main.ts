@@ -32,11 +32,28 @@ async function bootstrap() {
 
   app.setGlobalPrefix('api');
 
-  // OWASP A05 - Strict CORS whitelist
-  const allowedOrigins = (configService.get<string>('CORS_ORIGIN', 'http://localhost:4200')).split(',').map(o=>o.trim());
+  // OWASP A05 - Strict CORS whitelist (exact origins, or https://*.onrender.com for QA)
+  const normalizeOrigin = (o: string) => o.trim().replace(/\/+$/, '');
+  const allowedOrigins = (configService.get<string>('CORS_ORIGIN', 'http://localhost:4200'))
+    .split(',')
+    .map(normalizeOrigin)
+    .filter(Boolean);
+  const isAllowedOrigin = (origin: string) => {
+    const o = normalizeOrigin(origin);
+    return allowedOrigins.some((a) => {
+      if (a === '*' || a === o) return true;
+      if (a.startsWith('https://*.')) {
+        const suffix = a.slice('https://*'.length); // e.g. ".onrender.com"
+        if (!o.startsWith('https://')) return false;
+        const host = o.slice('https://'.length);
+        return host.endsWith(suffix) && !host.slice(0, -suffix.length).includes('.');
+      }
+      return false;
+    });
+  };
   app.enableCors({
     origin: (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) => {
-      if (!origin || allowedOrigins.includes(origin) || allowedOrigins.includes('*')) callback(null, true);
+      if (!origin || isAllowedOrigin(origin)) callback(null, true);
       else callback(new Error('Not allowed by CORS'));
     },
     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
