@@ -10,11 +10,14 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     configService: ConfigService,
     private readonly usersService: UsersService,
   ) {
+    const jwtSecret = configService.get<string>('JWT_SECRET');
+    if (!jwtSecret && process.env.NODE_ENV === 'production') {
+      throw new Error('JWT_SECRET is required in production');
+    }
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
-      secretOrKey:
-        configService.get<string>('JWT_SECRET') || 'digidoc-secret-key',
+      secretOrKey: jwtSecret || 'digidoc-secret-key', // dev/test fallback only
       issuer: configService.get<string>('JWT_ISSUER') || 'digidoc.travel',
       audience: 'digidoc-frontend',
       algorithms: ['HS256'], // OWASP A02 - explicit algorithm, prevent none

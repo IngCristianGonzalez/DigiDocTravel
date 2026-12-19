@@ -5,8 +5,12 @@ const ALGORITHM = 'aes-256-gcm';
 const IV_LENGTH = 12;
 
 function getKey(): Buffer {
-  const secret = process.env.ENCRYPTION_KEY || '0123456789abcdef0123456789abcdef'; // 32 chars
-  return crypto.createHash('sha256').update(secret).digest();
+  const secret = process.env.ENCRYPTION_KEY;
+  if (!secret && process.env.NODE_ENV === 'production') {
+    throw new Error('ENCRYPTION_KEY is required in production');
+  }
+  // dev/test fallback only (never reaches production due to the guard above)
+  return crypto.createHash('sha256').update(secret || '0123456789abcdef0123456789abcdef').digest();
 }
 
 export function encrypt(text: string): string {

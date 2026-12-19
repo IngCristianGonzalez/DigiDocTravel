@@ -20,13 +20,19 @@ import { AuthSeeder } from './auth.seeder.js';
     PassportModule.register({ defaultStrategy: 'jwt' }),
     JwtModule.registerAsync({
       imports: [ConfigModule],
-      useFactory: (configService: ConfigService) => ({
-        secret: configService.get<string>('JWT_SECRET') || 'digidoc-secret-key',
-        signOptions: {
-          expiresIn: '15m',
-          issuer: 'digidoc.travel',
-        },
-      }),
+      useFactory: (configService: ConfigService) => {
+        const secret = configService.get<string>('JWT_SECRET');
+        if (!secret && process.env.NODE_ENV === 'production') {
+          throw new Error('JWT_SECRET is required in production');
+        }
+        return {
+          secret: secret || 'digidoc-secret-key', // dev/test fallback only
+          signOptions: {
+            expiresIn: '15m',
+            issuer: 'digidoc.travel',
+          },
+        };
+      },
       inject: [ConfigService],
     }),
     UsersModule,

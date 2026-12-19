@@ -27,6 +27,14 @@ export class AuthService {
     @Inject(CACHE_MANAGER) private readonly cacheManager: Cache,
   ) {}
 
+  private getRefreshSecret(): string {
+    const secret = this.configService.get<string>('JWT_REFRESH_SECRET');
+    if (!secret && process.env.NODE_ENV === 'production') {
+      throw new Error('JWT_REFRESH_SECRET is required in production');
+    }
+    return secret || 'digidoc-refresh-secret'; // dev/test fallback only
+  }
+
   async login(dto: LoginDto, ip: string, device: string) {
     // OWASP A07 - Brute force protection: check attempts by IP and email
     const attemptKey = `login_attempts:${ip}:${dto.email}`;
@@ -111,9 +119,7 @@ export class AuthService {
   async refreshToken(token: string) {
     try {
       const payload = this.jwtService.verify(token, {
-        secret:
-          this.configService.get<string>('JWT_REFRESH_SECRET') ||
-          'digidoc-refresh-secret',
+        secret: this.getRefreshSecret(),
       });
 
       const storedToken = await this.cacheManager.get<string>(
@@ -249,9 +255,7 @@ export class AuthService {
         audience: 'digidoc-frontend',
       }),
       this.jwtService.signAsync(payload, {
-        secret:
-          this.configService.get<string>('JWT_REFRESH_SECRET') ||
-          'digidoc-refresh-secret',
+        secret: this.getRefreshSecret(),
         expiresIn: '7d',
         issuer: 'digidoc.travel',
         audience: 'digidoc-frontend',
